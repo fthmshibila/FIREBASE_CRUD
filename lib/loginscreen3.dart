@@ -1,17 +1,23 @@
+import 'dart:developer';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crud/crud_auth_pro/screens/todohome_auth.dart';
 import 'package:firebase_crud/home.dart';
-import 'package:firebase_crud/signup.dart';
+import 'package:firebase_crud/signup1.dart';
+import 'package:firebase_crud/signup3.dart';
 import 'package:flutter/material.dart';
 
-class LoginScreen extends StatefulWidget {
-  LoginScreen({super.key});
+class LoginScreen3 extends StatefulWidget {
+  LoginScreen3({super.key});
 
   @override
-  State<LoginScreen> createState() => _loginScreenState();
+  State<LoginScreen3> createState() => _loginScreenState();
 }
 
-class _loginScreenState extends State<LoginScreen> {
+class _loginScreenState extends State<LoginScreen3> {
   bool ishidden = true;
-
+  final emailcontroller = TextEditingController();
+  final passwordcontroller = TextEditingController();
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -28,6 +34,7 @@ class _loginScreenState extends State<LoginScreen> {
               ),
               SizedBox(height: 30),
               TextFormField(
+                controller: emailcontroller,
                 decoration: InputDecoration(
                   hintText: 'Email',
                   hintStyle: TextStyle(
@@ -43,6 +50,7 @@ class _loginScreenState extends State<LoginScreen> {
               ),
               SizedBox(height: 30),
               TextFormField(
+                controller: passwordcontroller,
                 obscureText: ishidden,
                 decoration: InputDecoration(
                   hintText: 'Password',
@@ -68,24 +76,7 @@ class _loginScreenState extends State<LoginScreen> {
                 ),
               ),
               SizedBox(height: 30),
-              Center(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) {
-                          return HomeScreen();
-                        },
-                      ),
-                    );
-                  },
-                  child: Text(
-                    'Login',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 30),
-                  ),
-                ),
-              ),
+               loginscreen(context, emailcontroller, passwordcontroller),
               SizedBox(height: 20),
               Center(
                 child: ElevatedButton(
@@ -94,7 +85,7 @@ class _loginScreenState extends State<LoginScreen> {
                       context,
                       MaterialPageRoute(
                         builder: (context) {
-                          return SignupScreen();
+                          return SignupScreenauth();
                         },
                       ),
                     );
@@ -111,4 +102,43 @@ class _loginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+loginscreen(BuildContext context,
+TextEditingController emailcontroller,
+TextEditingController passwordcontroller,
+) {
+  return ElevatedButton(
+    onPressed: () async {
+      if (emailcontroller.text.isEmpty || passwordcontroller.text.isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('pls fill all fields')));
+        return;
+      }
+      try {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: emailcontroller.text,
+          password: passwordcontroller.text,
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) {
+              return Authscreen();
+            },
+          ),
+        );
+      } on FirebaseAuthException catch (e) {
+        print('login failed $e');
+      } catch (e) {
+        print('sum other error');
+      }
+    },
+    child: Text(
+      'Login',
+      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 30),
+    ),
+  );
 }

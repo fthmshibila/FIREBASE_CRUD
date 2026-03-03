@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
 class HomeScreen extends StatefulWidget {
   HomeScreen({super.key});
@@ -10,18 +11,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<String> title = ['task1', 'task2', 'task3', 'task4'];
-
-  List<String> subtitle = [
-    'description1',
-    'description2',
-    'description3',
-    'description4',
-  ];
   var alltask = [];
-  TextEditingController titlecontroller = TextEditingController();
-
-  TextEditingController descriptioncontroller = TextEditingController();
+  String? editingid;
+  bool isediting = false;
+  final titlecontroller = TextEditingController();
+  final descriptioncontroller = TextEditingController();
   final ref = FirebaseFirestore.instance.collection('task');
   @override
   Widget build(BuildContext context) {
@@ -65,26 +59,54 @@ class _HomeScreenState extends State<HomeScreen> {
                   //       'title': titlecontroller.text,
                   //       'description': descriptioncontroller.text,
                   //     });
+                  if (isediting) {
+                    await ref.doc(editingid).update({
+                      "title": titlecontroller.text,
+                      "description": descriptioncontroller.text,
+                    });
+                    titlecontroller.clear();
+                    descriptioncontroller.clear();
+                    Fluttertoast.showToast(msg: 'task updated');
 
-                  await FirebaseFirestore.instance.collection('task').add({
-                    'title': titlecontroller.text,
-                    'description': descriptioncontroller.text,
-                  });
+                    isediting = false;
+                    editingid = null;
+                   
+                  } else {
+                   await ref.add({
+                      'title': titlecontroller.text,
+                      'description': descriptioncontroller.text,
+                    });
+                    Fluttertoast.showToast(msg: 'task added');
+                    titlecontroller.clear();
+                    descriptioncontroller.clear();
+                  }
+
+                  // await FirebaseFirestore.instance.collection('task').add({
+                  //   'title': titlecontroller.text,
+                  //   'description': descriptioncontroller.text,
+                  // });
                 },
-                child: Text('Add Task', style: TextStyle(fontSize: 25)),
+                child: Text(
+                  isediting ? 'update task' : 'Add Task',
+                  style: TextStyle(fontSize: 25),
+                ),
               ),
             ),
             ElevatedButton(
               onPressed: () async {
-                 alltask.clear();
-                var sample;
+                alltask.clear();
+
                 final tasks = await ref.get();
-                for (var task in tasks.docs) {
-                  //print(task.data());
-                  sample = task.data();
-                  alltask.add(sample);
-                }
-                setState(() {});
+
+                setState(() {
+                  for (var task in tasks.docs) {
+                    alltask.add({
+                      "id": task.id,
+                      "title": task["title"],
+                      "description": task["description"],
+                    });
+                  }
+                });
               },
               child: Text('Get'),
             ),
@@ -116,9 +138,29 @@ class _HomeScreenState extends State<HomeScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.edit),
+                          IconButton(
+                            onPressed: () async {
+                              setState(() {
+                                editingid = alltask[index]["id"];
+                                isediting = true;
+                              });
+                              titlecontroller.text = alltask[index]["title"];
+                              descriptioncontroller.text =
+                                  alltask[index]["description"];
+                            },
+                            icon: Icon(Icons.edit),
+                          ),
                           SizedBox(width: 5),
-                          Icon(Icons.delete),
+                          IconButton(
+                            onPressed: () async {
+                              await ref.doc(alltask[index]["id"]).delete();
+                              setState(() {
+                                alltask.removeAt(index);
+                              });
+                              Fluttertoast.showToast(msg: 'task deleted');
+                            },
+                            icon: Icon(Icons.delete),
+                          ),
                         ],
                       ),
                     ),
